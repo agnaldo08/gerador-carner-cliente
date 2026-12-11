@@ -1,7 +1,7 @@
 // Service Worker do Gerador de Carnês
 // Estratégia: cache-first para o app shell + bibliotecas, com atualização em segundo plano.
 // Suba a versão do CACHE_NAME sempre que publicar uma alteração no index.html.
-const CACHE_NAME = 'carnes-app-v7';
+const CACHE_NAME = 'carnes-app-v10';
 
 const APP_SHELL = [
   './',
@@ -9,7 +9,9 @@ const APP_SHELL = [
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
-  './icon-maskable.png'
+  './icon-maskable.png',
+  './apple-touch-icon.png',
+  './favicon.ico'
 ];
 
 const LIBS = [

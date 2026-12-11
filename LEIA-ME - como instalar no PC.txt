@@ -1,0 +1,20 @@
+GERADOR DE CARNÊS - NO PC (Windows)
+
+JEITO RECOMENDADO (vira programa com ícone, funciona sem internet):
+1) Abra no Chrome ou no Edge:
+   https://agnaldo08.github.io/gerador-carner-cliente/
+2) Clique no ícone de instalar no canto direito da barra de endereço
+   (monitor com uma seta) > Instalar.
+   Ou: menu ⋮ > Transmitir, salvar e compartilhar > Instalar página como app.
+3) O Gerador de Carnês aparece na área de trabalho e no menu Iniciar.
+   Para fixar: botão direito no ícone da barra de tarefas > Fixar.
+
+SEM INTERNET (atalho com ícone a partir desta pasta):
+1) Extraia esta pasta para um lugar fixo (ex.: Documentos).
+2) Botão direito em "index.html" > Mostrar mais opções > Enviar para >
+   Área de trabalho (criar atalho).
+3) Botão direito no atalho > Propriedades > Alterar ícone... > Procurar... >
+   escolha "Carnes.ico" (nesta pasta) > OK > OK.
+4) Renomeie o atalho para "Gerador de Carnês".
+Obs.: aberto direto da pasta, o app precisa de internet na primeira vez
+para carregar as bibliotecas de PDF.
