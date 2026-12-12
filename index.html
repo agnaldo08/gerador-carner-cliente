@@ -688,7 +688,13 @@
         try {
             const d = JSON.parse(salvo);
             const base = RECIBO_BASE_ID;
-            const set = (k, v) => { if (v !== undefined && v !== null) document.getElementById(`${k}-${base}`).value = v; };
+            // preenche a parte de cima e também a de baixo do recibo (nome, lote e valor aparecem nas duas)
+            const set = (k, v) => {
+                if (v === undefined || v === null) return;
+                document.getElementById(`${k}-${base}`).value = v;
+                const baixo = document.getElementById(`${k}-lado2-${base}`);
+                if (baixo) baixo.value = v;
+            };
             set('nome', d.nome); set('rg', d.rg); set('cpf', d.cpf);
             set('venc', d.venc); set('lote', d.lote); set('parcela', d.parcela);
             set('valor', d.valor);
