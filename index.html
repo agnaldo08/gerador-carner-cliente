@@ -25,6 +25,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 
     <style>
         :root {
@@ -175,6 +176,14 @@
 
         .espaco-reservado { margin-top: 6px; width: 100%; background: transparent; min-height: 8px; }
 
+        /* ===================== QR CODE (opcional) ===================== */
+        .dir-corpo { display: flex; align-items: center; gap: 14px; }
+        .dir-campos { flex: 1; min-width: 0; }
+        .qr-box { display: none; flex: 0 0 126px; flex-direction: column; align-items: center; gap: 4px; }
+        .qr-box.ativo { display: flex; }
+        .qr-box img { width: 122px; height: 122px; display: block; image-rendering: pixelated; background: #fff; border: 1px solid var(--line); border-radius: 6px; }
+        .qr-legenda { font-size: 10.5px; font-weight: 700; color: var(--ink-soft); text-align: center; line-height: 1.2; text-transform: uppercase; letter-spacing: 0.03em; }
+
         /* ===================== BARRA INFERIOR ===================== */
         .botoes-container {
             position: fixed; bottom: 0; left: 0; width: 100%;
@@ -253,6 +262,10 @@
         .sheet-option { display: flex; align-items: center; gap: 10px; padding: 10px 4px; font-size: 14px; cursor: pointer; }
         .sheet-option input { width: 18px; height: 18px; accent-color: var(--primary); }
         .sheet-divider { border: none; border-top: 1px solid var(--line); margin: 12px 0; }
+        .sheet-campo { display: flex; flex-direction: column; gap: 4px; margin: 4px 4px 10px; font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+        .sheet-input { font: inherit; font-size: 15px; font-weight: 500; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); width: 100%; resize: vertical; }
+        .sheet-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+        #qr-opcoes { padding-left: 6px; border-left: 3px solid var(--primary-soft); margin-left: 4px; }
 
         .botao-linha {
             width: 100%; text-align: left; justify-content: flex-start;
@@ -362,10 +375,15 @@
 
                 <div class="lado">
                     <div class="titulo-recibo" id="titulo-recibo-ID">Recibo Nº ID</div>
-                    <div class="campo"><label>Nome</label><input class="linha" id="nome-lado2-ID" type="text" readonly tabindex="-1" /></div>
-                    <div class="campo"><label>Lote</label><input class="linha" id="lote-lado2-ID" type="text" readonly tabindex="-1" /></div>
-                    <div class="campo"><label>Nº Parcela</label><input class="linha" id="parcela-lado2-ID" type="text" readonly tabindex="-1" /></div>
-                    <div class="campo"><label>Valor</label><input class="linha" id="valor-lado2-ID" type="text" readonly tabindex="-1" /></div>
+                    <div class="dir-corpo">
+                        <div class="dir-campos">
+                            <div class="campo"><label>Nome</label><input class="linha" id="nome-lado2-ID" type="text" readonly tabindex="-1" /></div>
+                            <div class="campo"><label>Lote</label><input class="linha" id="lote-lado2-ID" type="text" readonly tabindex="-1" /></div>
+                            <div class="campo"><label>Nº Parcela</label><input class="linha" id="parcela-lado2-ID" type="text" readonly tabindex="-1" /></div>
+                            <div class="campo"><label>Valor</label><input class="linha" id="valor-lado2-ID" type="text" readonly tabindex="-1" /></div>
+                        </div>
+                        <div class="qr-box" id="qr-ID"><img alt="QR Code" id="qr-img-ID" /><span class="qr-legenda" id="qr-legenda-ID"></span></div>
+                    </div>
 
                     <div class="espaco-reservado"></div>
                 </div>
@@ -383,6 +401,34 @@
         <label class="sheet-option"><input type="radio" name="downloadMode" value="pngs"> Baixar como PNGs</label>
         <label class="sheet-option"><input type="radio" name="downloadMode" value="zip"> Baixar ZIP (PNG)</label>
         <label class="sheet-option"><input type="radio" name="downloadMode" value="both"> PDF + ZIP (PNG)</label>
+
+        <hr class="sheet-divider" />
+
+        <p class="sheet-label">QR Code no carnê</p>
+        <label class="sheet-option"><input type="checkbox" id="qr-ativo"> Mostrar QR Code nos recibos</label>
+        <div id="qr-opcoes">
+            <label class="sheet-option"><input type="radio" name="qrTipo" value="pix" checked> Pix (cobra o valor de cada parcela)</label>
+            <label class="sheet-option"><input type="radio" name="qrTipo" value="texto"> Texto ou link</label>
+
+            <div id="qr-campos-pix">
+                <div class="sheet-campo"><span>Tipo de chave</span>
+                    <select id="qr-tipo-chave" class="sheet-input">
+                        <option value="cpf">CPF / CNPJ</option>
+                        <option value="celular">Celular</option>
+                        <option value="email">E-mail</option>
+                        <option value="aleatoria">Chave aleatória</option>
+                    </select>
+                </div>
+                <div class="sheet-campo"><span>Chave Pix</span><input id="qr-chave" class="sheet-input" type="text" autocomplete="off" /></div>
+                <div class="sheet-campo"><span>Nome de quem recebe</span><input id="qr-nome" class="sheet-input" type="text" autocomplete="off" maxlength="40" /></div>
+                <div class="sheet-campo"><span>Cidade de quem recebe</span><input id="qr-cidade" class="sheet-input" type="text" autocomplete="off" maxlength="30" /></div>
+                <label class="sheet-option"><input type="checkbox" id="qr-com-valor" checked> Incluir o valor da parcela no Pix</label>
+            </div>
+            <div id="qr-campos-texto">
+                <div class="sheet-campo"><span>Texto ou link do QR Code</span><textarea id="qr-texto" class="sheet-input" rows="3" placeholder="Ex.: https://wa.me/5581999999999"></textarea></div>
+                <div class="sheet-campo"><span>Legenda abaixo do QR (opcional)</span><input id="qr-legenda" class="sheet-input" type="text" maxlength="24" placeholder="Ex.: Fale conosco" /></div>
+            </div>
+        </div>
 
         <hr class="sheet-divider" />
 
@@ -430,6 +476,8 @@
         document.getElementById('btn-config').addEventListener('click', openConfigModal);
         document.getElementById('config-cancel').addEventListener('click', closeConfigModal);
         document.getElementById('config-save').addEventListener('click', saveConfigModal);
+        ['qr-ativo', 'qr-tipo-chave'].forEach(i => document.getElementById(i).addEventListener('change', atualizarVisibilidadeQROpcoes));
+        document.querySelectorAll('input[name="qrTipo"]').forEach(r => r.addEventListener('change', atualizarVisibilidadeQROpcoes));
 
         setupInstallPrompt();
         setupOfflineBanner();
@@ -553,6 +601,7 @@
             e.target.value = aplicarMascaraMoeda(e.target.value);
             const dest = recibo.querySelector(`#valor-lado2-${id}`);
             if (dest) dest.value = e.target.value;
+            atualizarQR(id);
             if (id === RECIBO_BASE_ID) saveData();
         });
         const vencInput = recibo.querySelector(`#venc-${id}`); if (vencInput) vencInput.addEventListener('input', e => { e.target.value = aplicarMascaraData(e.target.value); if (id === RECIBO_BASE_ID) saveData(); });
@@ -667,6 +716,148 @@
             const titulo = rec.querySelector(`#titulo-recibo-${id}`);
             if (titulo) titulo.textContent = `Recibo Nº ${numeroAtual}`;
         });
+        atualizarQRCodes();
+    }
+
+    // ===================== QR CODE (opcional, pode ligar/desligar a qualquer momento) =====================
+    const QR_CONFIG_KEY = 'recibo_qr_config_v1';
+    const QR_PADRAO = { ativo: false, tipo: 'pix', tipoChave: 'cpf', chave: '', nome: '', cidade: '', comValor: true, texto: '', legenda: '' };
+
+    function getQRConfig() {
+        try { return Object.assign({}, QR_PADRAO, JSON.parse(localStorage.getItem(QR_CONFIG_KEY) || '{}')); }
+        catch (e) { return Object.assign({}, QR_PADRAO); }
+    }
+
+    // Remove acentos e símbolos (o Pix só aceita letras simples no nome e na cidade)
+    function pixTexto(t, max) {
+        return (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9 ]/g, ' ')
+            .replace(/\s+/g, ' ').trim().toUpperCase().slice(0, max).trim();
+    }
+
+    function pixChave(cfg) {
+        const c = (cfg.chave || '').trim();
+        if (cfg.tipoChave === 'cpf') return c.replace(/\D/g, '');
+        if (cfg.tipoChave === 'celular') {
+            let d = c.replace(/\D/g, '');
+            if (!d.startsWith('55') || d.length <= 11) d = '55' + d;
+            return '+' + d;
+        }
+        if (cfg.tipoChave === 'email') return c.toLowerCase();
+        return c;
+    }
+
+    function crc16(str) {
+        let crc = 0xFFFF;
+        for (let i = 0; i < str.length; i++) {
+            crc ^= str.charCodeAt(i) << 8;
+            for (let j = 0; j < 8; j++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF;
+        }
+        return crc.toString(16).toUpperCase().padStart(4, '0');
+    }
+
+    // Monta o "Pix copia e cola" (padrão BR Code do Banco Central)
+    function montarPix(cfg, valor) {
+        const f = (id, v) => id + String(v.length).padStart(2, '0') + v;
+        let p = f('00', '01')
+            + f('26', f('00', 'br.gov.bcb.pix') + f('01', pixChave(cfg)))
+            + f('52', '0000') + f('53', '986');
+        if (valor > 0) p += f('54', valor.toFixed(2));
+        p += f('58', 'BR') + f('59', pixTexto(cfg.nome, 25)) + f('60', pixTexto(cfg.cidade, 15))
+            + f('62', f('05', '***')) + '6304';
+        return p + crc16(p);
+    }
+
+    function valorDoCampo(txt) {
+        const d = (txt || '').replace(/\D/g, '');
+        return d ? parseInt(d, 10) / 100 : 0;
+    }
+
+    function qrDataURL(conteudo) {
+        if (typeof qrcode === 'undefined') return null;
+        try {
+            qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+            const qr = qrcode(0, 'M');
+            qr.addData(conteudo, 'Byte');
+            qr.make();
+            return qr.createDataURL(8, 4);
+        } catch (e) { console.warn('QR não gerado', e); return null; }
+    }
+
+    function atualizarQR(id, cfg) {
+        cfg = cfg || getQRConfig();
+        const box = document.getElementById(`qr-${id}`);
+        if (!box) return;
+        let conteudo = '', legenda = '';
+        if (cfg.ativo) {
+            if (cfg.tipo === 'pix' && cfg.chave && cfg.nome && cfg.cidade) {
+                const valor = cfg.comValor ? valorDoCampo(document.getElementById(`valor-${id}`)?.value) : 0;
+                conteudo = montarPix(cfg, valor);
+                legenda = 'Pague com Pix';
+            } else if (cfg.tipo === 'texto' && cfg.texto.trim()) {
+                conteudo = cfg.texto.trim();
+                legenda = cfg.legenda || '';
+            }
+        }
+        const url = conteudo ? qrDataURL(conteudo) : null;
+        if (!url) { box.classList.remove('ativo'); return; }
+        document.getElementById(`qr-img-${id}`).src = url;
+        document.getElementById(`qr-legenda-${id}`).textContent = legenda;
+        box.classList.add('ativo');
+    }
+
+    function atualizarQRCodes() {
+        const cfg = getQRConfig();
+        document.querySelectorAll('.recibo').forEach(rec => atualizarQR(rec.id.split('-')[1], cfg));
+    }
+
+    function atualizarVisibilidadeQROpcoes() {
+        const ativo = document.getElementById('qr-ativo').checked;
+        const tipo = (document.querySelector('input[name="qrTipo"]:checked') || {}).value || 'pix';
+        document.getElementById('qr-opcoes').style.display = ativo ? 'block' : 'none';
+        document.getElementById('qr-campos-pix').style.display = tipo === 'pix' ? 'block' : 'none';
+        document.getElementById('qr-campos-texto').style.display = tipo === 'texto' ? 'block' : 'none';
+        const tipoChave = document.getElementById('qr-tipo-chave').value;
+        const ph = { cpf: 'Somente números', celular: '(81) 99999-9999', email: 'nome@email.com', aleatoria: 'Cole a chave aleatória' };
+        document.getElementById('qr-chave').placeholder = ph[tipoChave] || '';
+    }
+
+    function preencherQROpcoes() {
+        const cfg = getQRConfig();
+        document.getElementById('qr-ativo').checked = !!cfg.ativo;
+        document.querySelectorAll('input[name="qrTipo"]').forEach(r => r.checked = (r.value === cfg.tipo));
+        document.getElementById('qr-tipo-chave').value = cfg.tipoChave;
+        document.getElementById('qr-chave').value = cfg.chave;
+        document.getElementById('qr-nome').value = cfg.nome;
+        document.getElementById('qr-cidade').value = cfg.cidade;
+        document.getElementById('qr-com-valor').checked = !!cfg.comValor;
+        document.getElementById('qr-texto').value = cfg.texto;
+        document.getElementById('qr-legenda').value = cfg.legenda;
+        atualizarVisibilidadeQROpcoes();
+    }
+
+    // Devolve false (e avisa) se faltar algo para o QR funcionar
+    function salvarQROpcoes() {
+        const cfg = {
+            ativo: document.getElementById('qr-ativo').checked,
+            tipo: (document.querySelector('input[name="qrTipo"]:checked') || {}).value || 'pix',
+            tipoChave: document.getElementById('qr-tipo-chave').value,
+            chave: document.getElementById('qr-chave').value.trim(),
+            nome: document.getElementById('qr-nome').value.trim(),
+            cidade: document.getElementById('qr-cidade').value.trim(),
+            comValor: document.getElementById('qr-com-valor').checked,
+            texto: document.getElementById('qr-texto').value.trim(),
+            legenda: document.getElementById('qr-legenda').value.trim()
+        };
+        if (cfg.ativo && cfg.tipo === 'pix') {
+            if (!cfg.chave || !cfg.nome || !cfg.cidade) { alert('Para o QR Code Pix, preencha a chave Pix, o nome e a cidade de quem recebe.'); return false; }
+            if (cfg.tipoChave === 'cpf' && ![11, 14].includes(cfg.chave.replace(/\D/g, '').length)) { alert('CPF deve ter 11 números e CNPJ 14 números.'); return false; }
+            if (cfg.tipoChave === 'celular' && cfg.chave.replace(/\D/g, '').length < 10) { alert('Digite o celular com DDD.'); return false; }
+            if (cfg.tipoChave === 'email' && !/^\S+@\S+\.\S+$/.test(cfg.chave)) { alert('E-mail da chave Pix inválido.'); return false; }
+        }
+        if (cfg.ativo && cfg.tipo === 'texto' && !cfg.texto) { alert('Digite o texto ou link do QR Code.'); return false; }
+        try { localStorage.setItem(QR_CONFIG_KEY, JSON.stringify(cfg)); } catch (e) { console.warn(e); }
+        atualizarQRCodes();
+        return true;
     }
 
     function saveData() {
@@ -705,10 +896,12 @@
         const modal = document.getElementById('config-modal');
         const saved = JSON.parse(localStorage.getItem(CONFIG_KEY) || '{"mode":"pdf"}');
         document.querySelectorAll('input[name="downloadMode"]').forEach(r => r.checked = (r.value === saved.mode));
+        preencherQROpcoes();
         modal.style.display = 'flex';
     }
     function closeConfigModal() { document.getElementById('config-modal').style.display = 'none'; }
     function saveConfigModal() {
+        if (!salvarQROpcoes()) return;
         const mode = document.querySelector('input[name="downloadMode"]:checked').value || 'pdf';
         localStorage.setItem(CONFIG_KEY, JSON.stringify({ mode }));
         closeConfigModal();

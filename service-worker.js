@@ -1,7 +1,7 @@
 // Service Worker do Gerador de Carnês
 // Estratégia: cache-first para o app shell + bibliotecas, com atualização em segundo plano.
 // Suba a versão do CACHE_NAME sempre que publicar uma alteração no index.html.
-const CACHE_NAME = 'carnes-app-v11';
+const CACHE_NAME = 'carnes-app-v12';
 
 const APP_SHELL = [
   './',
@@ -18,7 +18,8 @@ const LIBS = [
   'https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
-  'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'
+  'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'
 ];
 
 self.addEventListener('install', (event) => {
