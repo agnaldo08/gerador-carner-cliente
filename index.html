@@ -992,9 +992,19 @@
 
                 ghost.appendChild(clone);
                 // Nome comprido: diminui a letra até caber inteiro (sem cortar com "...")
+                if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
+                // no celular o CSS empilha os lados; aqui força o layout do PDF (lado a lado) antes de medir
+                clone.querySelectorAll('.lado').forEach(l => { l.style.width = '50%'; l.style.padding = '20px'; });
                 clone.querySelectorAll('.linha-text').forEach(t => {
-                    let fs = 15;
-                    while (t.scrollWidth > t.clientWidth && fs > 9) { fs -= 0.5; t.style.fontSize = fs + 'px'; }
+                    t.style.textOverflow = 'clip';
+                    const cabe = () => t.scrollWidth <= t.clientWidth;
+                    if (cabe()) return; // cabe normal: não mexe
+                    let fs = Math.max(9, Math.floor(15 * t.clientWidth / t.scrollWidth * 2) / 2);
+                    t.style.fontSize = fs + 'px';
+                    while (!cabe() && fs > 9) { fs -= 0.5; t.style.fontSize = fs + 'px'; }
+                    if (fs > 9) { fs -= 0.5; t.style.fontSize = fs + 'px'; } // folga de segurança
+                    // nome gigante: em vez de cortar, quebra em duas linhas
+                    if (!cabe()) { t.style.whiteSpace = 'normal'; t.style.overflow = 'visible'; t.style.lineHeight = '1.2'; }
                 });
                 const canvas = await html2canvas(clone, { scale: scaleBase, backgroundColor: '#ffffff', useCORS: true, allowTaint: false, width: clone.offsetWidth, windowWidth: 1200 });
                 const dataUrl = canvas.toDataURL('image/png', 0.95);
