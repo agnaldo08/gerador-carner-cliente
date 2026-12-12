@@ -991,6 +991,11 @@
                 clone.querySelectorAll('.campo label').forEach(l => l.remove());
 
                 ghost.appendChild(clone);
+                // Nome comprido: diminui a letra até caber inteiro (sem cortar com "...")
+                clone.querySelectorAll('.linha-text').forEach(t => {
+                    let fs = 15;
+                    while (t.scrollWidth > t.clientWidth && fs > 9) { fs -= 0.5; t.style.fontSize = fs + 'px'; }
+                });
                 const canvas = await html2canvas(clone, { scale: scaleBase, backgroundColor: '#ffffff', useCORS: true, allowTaint: false, width: clone.offsetWidth, windowWidth: 1200 });
                 const dataUrl = canvas.toDataURL('image/png', 0.95);
                 const pngBlob = dataURLToBlob(dataUrl);
