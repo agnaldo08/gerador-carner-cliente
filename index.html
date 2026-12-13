@@ -182,7 +182,7 @@
         .qr-box { display: none; flex: 0 0 126px; flex-direction: column; align-items: center; gap: 4px; }
         .qr-box.ativo { display: flex; }
         .qr-box img { width: 122px; height: 122px; display: block; image-rendering: pixelated; background: #fff; border: 1px solid var(--line); border-radius: 6px; }
-        .qr-legenda { font-size: 10.5px; font-weight: 700; color: var(--ink-soft); text-align: center; line-height: 1.2; text-transform: uppercase; letter-spacing: 0.03em; }
+        .qr-legenda { white-space: nowrap; font-size: 10.5px; font-weight: 700; color: var(--ink-soft); text-align: center; line-height: 1.2; text-transform: uppercase; letter-spacing: 0.03em; }
 
         /* ===================== BARRA INFERIOR ===================== */
         .botoes-container {
@@ -421,7 +421,6 @@
                 </div>
                 <div class="sheet-campo"><span>Chave Pix</span><input id="qr-chave" class="sheet-input" type="text" autocomplete="off" /></div>
                 <div class="sheet-campo"><span>Nome de quem recebe</span><input id="qr-nome" class="sheet-input" type="text" autocomplete="off" maxlength="40" /></div>
-                <div class="sheet-campo"><span>Cidade de quem recebe</span><input id="qr-cidade" class="sheet-input" type="text" autocomplete="off" maxlength="30" /></div>
                 <label class="sheet-option"><input type="checkbox" id="qr-com-valor" checked> Incluir o valor da parcela no Pix</label>
             </div>
             <div id="qr-campos-texto">
@@ -728,7 +727,7 @@
         catch (e) { return Object.assign({}, QR_PADRAO); }
     }
 
-    // Remove acentos e símbolos (o Pix só aceita letras simples no nome e na cidade)
+    // Remove acentos e símbolos (o Pix só aceita letras simples no nome)
     function pixTexto(t, max) {
         return (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9 ]/g, ' ')
             .replace(/\s+/g, ' ').trim().toUpperCase().slice(0, max).trim();
@@ -762,7 +761,7 @@
             + f('26', f('00', 'br.gov.bcb.pix') + f('01', pixChave(cfg)))
             + f('52', '0000') + f('53', '986');
         if (valor > 0) p += f('54', valor.toFixed(2));
-        p += f('58', 'BR') + f('59', pixTexto(cfg.nome, 25)) + f('60', pixTexto(cfg.cidade, 15))
+        p += f('58', 'BR') + f('59', pixTexto(cfg.nome, 25)) + f('60', 'BRASIL') /* o Pix exige uma cidade no código; não muda para onde vai o dinheiro */
             + f('62', f('05', '***')) + '6304';
         return p + crc16(p);
     }
@@ -789,7 +788,7 @@
         if (!box) return;
         let conteudo = '', legenda = '';
         if (cfg.ativo) {
-            if (cfg.tipo === 'pix' && cfg.chave && cfg.nome && cfg.cidade) {
+            if (cfg.tipo === 'pix' && cfg.chave && cfg.nome) {
                 const valor = cfg.comValor ? valorDoCampo(document.getElementById(`valor-${id}`)?.value) : 0;
                 conteudo = montarPix(cfg, valor);
                 legenda = 'Pague com Pix';
@@ -828,7 +827,6 @@
         document.getElementById('qr-tipo-chave').value = cfg.tipoChave;
         document.getElementById('qr-chave').value = cfg.chave;
         document.getElementById('qr-nome').value = cfg.nome;
-        document.getElementById('qr-cidade').value = cfg.cidade;
         document.getElementById('qr-com-valor').checked = !!cfg.comValor;
         document.getElementById('qr-texto').value = cfg.texto;
         document.getElementById('qr-legenda').value = cfg.legenda;
@@ -843,13 +841,12 @@
             tipoChave: document.getElementById('qr-tipo-chave').value,
             chave: document.getElementById('qr-chave').value.trim(),
             nome: document.getElementById('qr-nome').value.trim(),
-            cidade: document.getElementById('qr-cidade').value.trim(),
             comValor: document.getElementById('qr-com-valor').checked,
             texto: document.getElementById('qr-texto').value.trim(),
             legenda: document.getElementById('qr-legenda').value.trim()
         };
         if (cfg.ativo && cfg.tipo === 'pix') {
-            if (!cfg.chave || !cfg.nome || !cfg.cidade) { alert('Para o QR Code Pix, preencha a chave Pix, o nome e a cidade de quem recebe.'); return false; }
+            if (!cfg.chave || !cfg.nome) { alert('Para o QR Code Pix, preencha a chave Pix e o nome de quem recebe.'); return false; }
             if (cfg.tipoChave === 'cpf' && ![11, 14].includes(cfg.chave.replace(/\D/g, '').length)) { alert('CPF deve ter 11 números e CNPJ 14 números.'); return false; }
             if (cfg.tipoChave === 'celular' && cfg.chave.replace(/\D/g, '').length < 10) { alert('Digite o celular com DDD.'); return false; }
             if (cfg.tipoChave === 'email' && !/^\S+@\S+\.\S+$/.test(cfg.chave)) { alert('E-mail da chave Pix inválido.'); return false; }
@@ -991,10 +988,25 @@
                 clone.querySelectorAll('.campo label').forEach(l => l.remove());
 
                 ghost.appendChild(clone);
-                // Nome comprido: diminui a letra até caber inteiro (sem cortar com "...")
+                // Nome comprido: primeiro diminui o QR; só se ainda não couber, diminui a letra (sem cortar)
                 if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
                 // no celular o CSS empilha os lados; aqui força o layout do PDF (lado a lado) antes de medir
                 clone.querySelectorAll('.lado').forEach(l => { l.style.width = '50%'; l.style.padding = '20px'; });
+                // Primeiro diminui o QR Code (até 80px, ainda fácil de ler) para o texto caber sem mudar a letra
+                const qrBox = clone.querySelector('.qr-box.ativo');
+                if (qrBox) {
+                    const img = qrBox.querySelector('img');
+                    const textosDir = [...clone.querySelectorAll('.lado:last-child .linha-text')];
+                    const algumNaoCabe = () => textosDir.some(t => t.scrollWidth > t.clientWidth);
+                    let tam = 122;
+                    if (algumNaoCabe()) { clone.querySelector('.dir-corpo').style.gap = '8px'; }
+                    while (algumNaoCabe() && tam > 80) {
+                        tam -= 2;
+                        img.style.width = img.style.height = tam + 'px';
+                        qrBox.style.flexBasis = (tam + 4) + 'px';
+                        const leg = qrBox.querySelector('.qr-legenda'); if (leg) { leg.style.fontSize = Math.max(8.5, Math.min(10.5, tam / 10.5)) + 'px'; leg.style.letterSpacing = '0'; }
+                    }
+                }
                 clone.querySelectorAll('.linha-text').forEach(t => {
                     t.style.textOverflow = 'clip';
                     const cabe = () => t.scrollWidth <= t.clientWidth;
